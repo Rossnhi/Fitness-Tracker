@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Fitness, Metric & Diet Engine</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #121212; color: #e0e0e0; padding: 15px; margin: 0; padding-bottom: 40px; }
+        h1 { margin: 0 0 5px 0; font-size: 1.4rem; color: #fff; text-align: center; }
+        h2 { font-size: 1.1rem; color: #fff; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        h3 { font-size: 0.95rem; color: #bbb; margin: 10px 0 5px 0; }
+        h4 { font-size: 0.9rem; color: #0288d1; margin: 5px 0; text-transform: uppercase; }
+        .section { background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #2d2d2d; }
+        
+        .date-shifter { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px; background: #252525; padding: 8px; border-radius: 8px; border: 1px solid #333; }
+        .date-shifter input { width: auto; background: #121212; border: 1px solid #444; padding: 5px; color: #fff; border-radius: 4px; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .dash-card { background: #252525; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #333; }
+        .dash-val { font-size: 1.4rem; font-weight: bold; color: #4caf50; margin-bottom: 2px; }
+        .dash-label { font-size: 0.75rem; color: #aaa; text-transform: uppercase; }
+        .net-deficit { background: #192a19; border-color: #4caf50; }
+        
+        .routine-selector { display: flex; overflow-x: auto; background: #1e1e1e; padding: 4px; border-radius: 8px; margin-bottom: 15px; gap: 5px; }
+        .routine-btn { flex: 0 0 auto; border: none; background: #2b2b2b; color: #888; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+        .routine-btn.active { background: #0288d1; color: #fff; }
+        
+        .card { background: #2b2b2b; padding: 15px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #3d3d3d; display: flex; gap: 10px; }
+        .completed { opacity: 0.5; background: #192a19; border-color: #2e4d2e; }
+        input[type="checkbox"] { transform: scale(1.3); cursor: pointer; }
+        .details { flex-grow: 1; }
+        .title { font-weight: bold; color: #fff; }
+        .subtitle { font-size: 0.8rem; color: #aaa; margin: 2px 0 8px 0; }
+        
+        input, select, textarea { background: #2b2b2b; border: 1px solid #444; color: #fff; padding: 8px; border-radius: 6px; width: 100%; box-sizing: border-box; }
+        textarea { resize: vertical; height: 60px; }
+        .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .measurement-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        
+        button.action-btn { border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.95rem; width: 100%; }
+        .btn-green { background: #4caf50; color: #fff; }
+        .btn-blue { background: #0288d1; color: #fff; }
+        .btn-red { background: #cf6679; color: #000; }
+        
+        .sub-panel { background: #252525; padding: 12px; border-radius: 8px; border: 1px dashed #444; margin-top: 15px; }
+        .log-item { display:flex; justify-content:space-between; background:#2b2b2b; padding:8px 12px; border-radius:6px; margin-bottom:6px; font-size: 0.9rem; }
+        .delete-btn { color: #cf6679; cursor: pointer; margin-left: 10px; font-weight: bold; }
+        
+        .pb-bg { background: #333; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 5px; }
+        .pb-fill { height: 100%; transition: width 0.3s; }
+
+        .history-row { display: flex; justify-content: space-between; align-items: center; background: #252525; padding: 10px; border-radius: 8px; margin-bottom: 6px; border: 1px solid #333; cursor: pointer; }
+        .history-row:hover { border-color: #0288d1; background: #2b2b2b; }
+        #canvas-container { background: #252525; border-radius: 8px; padding: 10px; margin-bottom: 12px; border: 1px solid #333; position: relative; height: 180px; }
+        canvas { width: 100% !important; height: 100% !important; }
+    </style>
+</head>
+<body>
+
+    <h1>Fitness & Diet Engine</h1>
+
+    <div class="date-shifter">
+        <label for="target-date" style="font-size:0.85rem; font-weight:bold; color:#0288d1;">Logging Target Date:</label>
+        <input type="date" id="target-date" onchange="handleDateChange()">
+    </div>
+
+    <div class="section">
+        <h2>Energy Dashboard</h2>
+        <div class="dashboard-grid">
+            <div class="dash-card">
+                <div class="dash-val" id="dash-eaten">0</div>
+                <div class="dash-label">Eaten (kcal)</div>
+                <div class="pb-bg"><div class="pb-fill" id="pb-cals" style="background:#0288d1; width:0%;"></div></div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-val" id="dash-prot" style="color:#0288d1;">0g</div>
+                <div class="dash-label">Protein</div>
+                <div class="pb-bg"><div class="pb-fill" id="pb-prot" style="background:#0288d1; width:0%;"></div></div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-val" id="dash-burned" style="color:#ff9800;">0</div>
+                <div class="dash-label">Burned (Base + ACT)</div>
+            </div>
+            <div class="dash-card net-deficit">
+                <div class="dash-val" id="dash-net">0</div>
+                <div class="dash-label">Net Balance</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📊 History & Trends</h2>
+        <div style="margin-bottom:10px;">
+            <select id="trend-metric-select" onchange="renderTrendGraph()">
+                <option value="calories">Calories Eaten Trend</option>
+                <option value="protein">Protein Intake Trend</option>
+                <option value="weight">Body Weight Trend</option>
+                <option value="workout_weights">Exercise Weights (Max)</option>
+            </select>
+        </div>
+        <div id="canvas-container">
+            <canvas id="trendChart"></canvas>
+        </div>
+        <h3>Chronological Log Feed</h3>
+        <div id="history-feed-container" style="max-height: 160px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="section">
+        <h2>About & Body Measurements</h2>
+        <div class="measurement-grid">
+            <select id="profile-gender"><option value="male">Male</option><option value="female">Female</option></select>
+            <input type="number" id="profile-age" placeholder="Age">
+        </div>
+        <div class="measurement-grid">
+            <input type="number" id="profile-height" placeholder="Height (cm)">
+            <input type="number" id="profile-weight" placeholder="Weight (kg)" oninput="captureDailyWeightMetric()">
+        </div>
+        <div class="measurement-grid">
+            <input type="number" id="goal-cals" placeholder="Daily Calorie Budget">
+            <input type="number" id="goal-prot" placeholder="Daily Protein Target (g)">
+        </div>
+        <button class="action-btn btn-blue" onclick="saveBodyProfile()">Save & Recalculate</button>
+    </div>
+
+    <div class="section">
+        <h2>Diet Logger</h2>
+        <div class="input-row">
+            <select id="food-select" style="flex:2;" onchange="handleFoodChange()"></select>
+            <input type="number" id="food-qty" placeholder="Amt" style="flex:1;">
+            <select id="food-unit" disabled style="flex:1;"></select>
+        </div>
+        <button class="action-btn btn-green" onclick="addFoodEntry()">Log Food</button>
+        <div id="food-logs-container"></div>
+    </div>
+
+    <div class="section">
+        <h2>Cardio & Workouts</h2>
+        <div id="routine-tabs" class="routine-selector"></div>
+        <div id="exercise-container"></div>
+        <button class="action-btn btn-red" onclick="clearTodayWorkout()">Clear Date Data</button>
+    </div>
+
+    <script>
+        let currentKeyDate = new Date().toISOString().split('T')[0];
+        document.getElementById("target-date").value = currentKeyDate;
+
+        let profile = JSON.parse(localStorage.getItem('user_profile')) || {
+            gender: "female", age: 25, height: 165, weight: 60, bmr: 1300, goalCals: 1800, goalProt: 110
+        };
+
+        function updateDashboard() {
+            const foodLogs = JSON.parse(localStorage.getItem(`food_logs_${currentKeyDate}`)) || [];
+            let calsEaten = foodLogs.reduce((acc, curr) => acc + curr.calories, 0);
+            let protEaten = foodLogs.reduce((acc, curr) => acc + curr.protein, 0);
+
+            // HYBRID LOGIC: Baseline (1.2x) + Active Burns
+            const baselineBurn = Math.round(profile.bmr * 1.2);
+            let cardioBurn = (JSON.parse(localStorage.getItem(`cardio_logs_${currentKeyDate}`)) || []).reduce((a,c) => a + c.burned, 0);
+            let workoutBurn = 0;
+            const routines = JSON.parse(localStorage.getItem('custom_routines')) || {};
+            Object.keys(routines).forEach(key => {
+                routines[key].forEach(ex => { if(localStorage.getItem(`c-${currentKeyDate}-${ex.id}`) === "true") workoutBurn += 15; });
+            });
+
+            let totalBurned = baselineBurn + cardioBurn + workoutBurn;
+            let net = calsEaten - totalBurned;
+
+            document.getElementById("dash-eaten").textContent = calsEaten;
+            document.getElementById("dash-prot").textContent = protEaten.toFixed(1) + "g";
+            document.getElementById("dash-burned").textContent = totalBurned;
+            const netEl = document.getElementById("dash-net");
+            netEl.textContent = (net > 0 ? "+" : "") + net;
+            netEl.style.color = net > 0 ? "#cf6679" : "#4caf50";
+            document.getElementById("pb-cals").style.width = Math.min((calsEaten / profile.goalCals) * 100, 100) + "%";
+        }
+
+        function handleDateChange() {
+            currentKeyDate = document.getElementById("target-date").value;
+            renderDietLogs();
+            renderWorkoutUI();
+            updateDashboard();
+        }
+
+        function saveBodyProfile() {
+            const w = parseFloat(document.getElementById("profile-weight").value);
+            const age = parseFloat(document.getElementById("profile-age").value);
+            const h = parseFloat(document.getElementById("profile-height").value);
+            let bmr = (10 * w) + (6.25 * h) - (5 * age) + (document.getElementById("profile-gender").value === "male" ? 5 : -161);
+            profile = { ...profile, bmr, weight: w, age, height: h, goalCals: document.getElementById("goal-cals").value, goalProt: document.getElementById("goal-prot").value };
+            localStorage.setItem('user_profile', JSON.stringify(profile));
+            updateDashboard();
+        }
+
+        function renderWorkoutUI() {
+            // Simplified UI refresh logic
+            const routines = JSON.parse(localStorage.getItem('custom_routines'));
+            const currentSet = localStorage.getItem("active_routine_key") || Object.keys(routines)[0];
+            document.getElementById("exercise-container").innerHTML = routines[currentSet].map(ex => `
+                <div class="card ${localStorage.getItem(`c-${currentKeyDate}-${ex.id}`) === "true" ? 'completed' : ''}">
+                    <input type="checkbox" onchange="toggleEx('${ex.id}')" ${localStorage.getItem(`c-${currentKeyDate}-${ex.id}`) === "true" ? 'checked' : ''}>
+                    <div><strong>${ex.name}</strong><br><input type="text" placeholder="Weight" oninput="saveEx('${ex.id}')" value="${localStorage.getItem(`w-${currentKeyDate}-${ex.id}`) || ''}"></div>
+                </div>`).join("");
+        }
+        
+        function toggleEx(id) { 
+            localStorage.setItem(`c-${currentKeyDate}-${id}`, document.getElementById(`check-${id}`)?.checked || true); 
+            updateDashboard(); 
+        }
+
+        updateDashboard();
+    </script>
+</body>
+</html>
